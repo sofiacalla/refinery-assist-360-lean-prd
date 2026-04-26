@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refinery Assist 360 — Meridian</title>
+<script src="config.js" onerror="window.CONFIG={ANTHROPIC_API_KEY:''}"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f1f5f9;color:#0f172a;min-height:100vh}
+
+/* ── LOGIN ── */
+#login-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(150deg,#0a1f3d 0%,#0f2744 60%,#0d1f38 100%);padding:2rem}
+.login-logo{display:flex;align-items:center;gap:1rem;margin-bottom:0.4rem}
+.login-logo-text{color:#fff;font-size:2rem;font-weight:800;letter-spacing:0.08em}
+.login-logo-sub{color:#93c5fd;font-size:0.75rem;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:2.5rem;text-align:center}
+.login-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:560px;width:100%}
+.login-card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:2rem 1.5rem;cursor:pointer;transition:all .2s;text-align:center;color:#fff;user-select:none}
+.login-card:hover{background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.35);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.login-card-icon{font-size:2.4rem;margin-bottom:1rem}
+.login-card-title{font-size:1rem;font-weight:700;margin-bottom:0.2rem}
+.login-card-name{font-size:0.82rem;color:#93c5fd;margin-bottom:0.3rem}
+.login-card-badge{font-size:0.72rem;color:#60a5fa;font-family:monospace}
+.login-footer{color:#475569;font-size:0.72rem;margin-top:2.5rem;text-align:center}
+
+/* ── SHELL ── */
+#app-shell{display:none;flex-direction:column;min-height:100vh}
+.app-header{background:#0f2744;color:#fff;padding:0 1.5rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.header-logo{display:flex;align-items:center;gap:.75rem;font-weight:800;font-size:.95rem;letter-spacing:.06em}
+.header-logo-sub{color:#60a5fa;font-weight:400;font-size:.75rem;letter-spacing:.04em;margin-left:.2rem}
+.header-right{display:flex;align-items:center;gap:.85rem}
+.live-indicator{display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:#86efac}
+.live-dot{display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.user-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:.3rem .85rem;font-size:.78rem;display:flex;align-items:center;gap:.5rem}
+.role-badge{font-size:.62rem;font-weight:700;letter-spacing:.05em;padding:.15rem .5rem;border-radius:10px;text-transform:uppercase}
+.role-badge.tech{background:#0ea5e9;color:#fff}
+.role-badge.super{background:#7c3aed;color:#fff}
+.btn-logout{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;padding:.3rem .75rem;border-radius:6px;cursor:pointer;font-size:.78rem;transition:background .2s}
+.btn-logout:hover{background:rgba(255,255,255,.1)}
+
+/* ── TAB BAR ── */
+.tab-bar{background:#fff;border-bottom:1px solid #e2e8f0;display:flex;overflow-x:auto;padding:0 1.5rem;flex-shrink:0}
+.tab-btn{padding:.85rem 1.2rem;border:none;background:transparent;cursor:pointer;font-size:.82rem;color:#64748b;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s;font-weight:500;font-family:inherit}
+.tab-btn:hover{color:#0f2744}
+.tab-btn.active{color:#0f2744;border-bottom-color:#2563eb;font-weight:700}
+
+/* ── CONTENT ── */
+.app-content{flex:1;padding:1.5rem;max-width:1320px;margin:0 auto;width:100%}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── CARDS ── */
+.card{background:#fff;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card-header{padding:1rem 1.25rem;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.card-title{font-size:.88rem;font-weight:700;color:#0f172a}
+.card-body{padding:1.25rem}
+
+/* ── BUTTONS ── */
+.btn{padding:.5rem 1rem;border-radius:8px;font-size:.83rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;display:inline-flex;align-items:center;gap:.4rem;font-family:inherit;white-space:nowrap}
+.btn-primary{background:#2563eb;color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{background:#93c5fd;cursor:not-allowed}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-success{background:#059669;color:#fff}
+.btn-success:hover{background:#047857}
+.btn-warning{background:#d97706;color:#fff}
+.btn-warning:hover{background:#b45309}
+.btn-outline{background:#fff;color:#374151;border:1px solid #d1d5db}
+.btn-outline:hover{background:#f9fafb}
+.btn-sm{padding:.28rem .65rem;font-size:.76rem}
+.btn-xs{padding:.18rem .5rem;font-size:.7rem}
+
+/* ── BADGES ── */
+.badge{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:20px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.badge-in-progress{background:#dbeafe;color:#1d4ed8}
+.badge-escalated{background:#fee2e2;color:#b91c1c}
+.badge-completed{background:#d1fae5;color:#065f46}
+.badge-deferred{background:#fef3c7;color:#92400e}
+.badge-critical{background:#7f1d1d;color:#fff}
+.badge-high{background:#fee2e2;color:#991b1b}
+.badge-medium{background:#fef3c7;color:#92400e}
+.badge-low{background:#f0fdf4;color:#166534}
+.badge-active{background:#d1fae5;color:#065f46}
+
+/* ── FORMS ── */
+select,textarea,input[type="text"]{width:100%;padding:.6rem .85rem;border:1px solid #d1d5db;border-radius:8px;font-size:.85rem;color:#0f172a;background:#fff;outline:none;transition:border-color .18s;font-family:inherit}
+select:focus,textarea:focus,input[type="text"]:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+textarea{resize:vertical}
+label{display:block;font-size:.77rem;font-weight:700;color:#374151;margin-bottom:.35rem}
+.form-group{margin-bottom:1rem}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.stat-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1.2rem}
+.stat-label{font-size:.7rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.stat-value{font-size:2rem;font-weight:800;color:#0f172a;line-height:1}
+.stat-sub{font-size:.72rem;color:#64748b;margin-top:.25rem}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th{background:#f8fafc;padding:.72rem 1rem;text-align:left;font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0}
+td{padding:.85rem 1rem;border-bottom:1px solid #f1f5f9;color:#334155;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfc}
+
+/* ── ALERTS ── */
+.alert{border-radius:10px;padding:.9rem 1.1rem;display:flex;gap:.75rem;align-items:flex-start}
+.alert-danger{background:#fef2f2;border:1px solid #fecaca}
+.alert-warning{background:#fffbeb;border:1px solid #fde68a}
+.alert-info{background:#eff6ff;border:1px solid #bfdbfe}
+.alert-success{background:#f0fdf4;border:1px solid #bbf7d0}
+.alert-icon{font-size:1rem;flex-shrink:0;margin-top:.05rem}
+.alert-title{font-weight:700;font-size:.84rem;margin-bottom:.2rem}
+.alert-text{font-size:.78rem;color:#6b7280;line-height:1.5}
+
+/* ── WORK CARD DISPLAY ── */
+#work-card-result{display:none;margin-top:1.5rem}
+.wc-section{margin-bottom:1.25rem}
+.wc-section-title{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:.5rem}
+.wc-diagnosis{background:#eff6ff;border-left:4px solid #2563eb;padding:.85rem 1rem;border-radius:0 8px 8px 0;font-size:.88rem;color:#1e3a5f;line-height:1.55}
+.wc-procedure{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.85rem 1rem;font-size:.82rem;font-family:'Courier New',monospace;color:#374151}
+.safety-advisory-box{border:2px solid #dc2626;border-radius:10px;background:#fef2f2;padding:1.2rem;margin:1rem 0}
+.safety-advisory-header{display:flex;align-items:center;gap:.5rem;color:#dc2626;font-weight:800;font-size:.88rem;margin-bottom:.85rem}
+.steps-list{list-style:none}
+.step-item{display:flex;gap:.875rem;padding:.7rem 0;border-bottom:1px solid #f1f5f9;align-items:flex-start}
+.step-item:last-child{border-bottom:none}
+.step-num{width:26px;height:26px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:50%;font-size:.72rem;font-weight:800;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.step-item.done .step-num{background:#d1fae5;border-color:#6ee7b7;color:#059669}
+.step-text{font-size:.85rem;color:#374151;line-height:1.5;flex:1}
+
+/* ── TAGS ── */
+.tag{display:inline-block;background:#f1f5f9;color:#475569;font-size:.72rem;padding:.18rem .55rem;border-radius:20px;border:1px solid #e2e8f0;margin:.15rem}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:.75rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap}
+.filter-bar select{max-width:180px}
+
+/* ── SECTION HEADING ── */
+.section-heading{font-size:.88rem;font-weight:700;color:#0f172a;margin-bottom:.85rem;padding-bottom:.4rem;border-bottom:2px solid #f1f5f9}
+
+/* ── SPINNER ── */
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── CHECKBOX ── */
+.ack-row{display:flex;align-items:flex-start;gap:.75rem;padding:.875rem;background:#fff;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;margin-top:1rem}
+.ack-row input{margin-top:2px;flex-shrink:0;accent-color:#dc2626}
+.ack-label{font-size:.83rem;color:#374151;line-height:1.5}
+
+/* ── UPLOAD ── */
+.upload-zone{border:2px dashed #d1d5db;border-radius:12px;padding:1.75rem;text-align:center;color:#9ca3af;cursor:pointer;transition:all .2s}
+.upload-zone:hover{border-color:#2563eb;color:#2563eb;background:#eff6ff}
+
+/* ── MODAL ── */
+#handover-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:#fff;border-radius:16px;padding:2rem;max-width:640px;width:100%;max-height:88vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem}
+.modal-close{border:none;background:none;cursor:pointer;font-size:1.4rem;color:#94a3b8;line-height:1}
+.modal-close:hover{color:#374151}
+
+/* ── GRID HELPERS ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.full-span{grid-column:1/-1}
+.flex{display:flex}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.gap-2{gap:.5rem}
+.gap-3{gap:.75rem}
+.mt-4{margin-top:1rem}
+.mb-4{margin-bottom:1rem}
+.mb-6{margin-bottom:1.5rem}
+.text-sm{font-size:.85rem}
+.text-xs{font-size:.75rem}
+.text-muted{color:#64748b}
+.font-mono{font-family:'Courier New',monospace}
+.font-bold{font-weight:700}
+.hidden{display:none!important}
+hr{border:none;border-top:1px solid #f1f5f9;margin:1.25rem 0}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.login-card-grid{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}.app-content{padding:1rem}}
+@media print{.app-header,.tab-bar,.filter-bar,.btn,.card-header .btn{display:none!important}.card{box-shadow:none;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN ═══════════════════════════════ -->
+<div id="login-screen">
+
+  <div class="login-logo">
+    <!-- Meridian Logo: stylised wing-diamond mark -->
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+      <polygon points="24,5 43,24 24,43 5,24" fill="#1d4ed8" opacity=".18"/>
+      <polygon points="24,10 38,24 24,38 10,24" fill="#2563eb" opacity=".35"/>
+      <polygon points="24,16 32,24 24,32 16,24" fill="#3b82f6"/>
+      <!-- left wing -->
+      <path d="M5,24 L0,19 L10,24 L0,29Z" fill="#60a5fa"/>
+      <!-- right wing -->
+      <path d="M43,24 L48,19 L38,24 L48,29Z" fill="#60a5fa"/>
+      <!-- centre dot -->
+      <circle cx="24" cy="24" r="3" fill="#fff"/>
+    </svg>
+    <span class="login-logo-text">MERIDIAN</span>
+  </div>
+  <p class="login-logo-sub">Refinery Assist 360 &mdash; Maintenance Decision System</p>
+
+  <div class="login-card-grid">
+    <div class="login-card" onclick="login('technician')">
+      <div class="login-card-icon">🔧</div>
+      <div class="login-card-title">Maintenance Technician</div>
+      <div class="login-card-name">Jane Doe</div>
+      <div class="login-card-badge">TEC-0847 &bull; CDU-2</div>
+    </div>
+    <div class="login-card" onclick="login('supervisor')">
+      <div class="login-card-icon">📋</div>
+      <div class="login-card-title">Shift Supervisor</div>
+      <div class="login-card-name">K. Thompson</div>
+      <div class="login-card-badge">SUP-0023 &bull; All Units</div>
+    </div>
+  </div>
+
+  <!-- API Key input -->
+  <div style="margin-top:2rem;width:100%;max-width:420px">
+    <label style="display:block;color:#93c5fd;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem">Anthropic API Key</label>
+    <div style="display:flex;gap:.5rem">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." style="flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:.55rem .85rem;font-size:.83rem;font-family:monospace;outline:none" oninput="saveApiKey(this.value)">
+      <button onclick="toggleKeyVisibility()" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#93c5fd;border-radius:8px;padding:.55rem .75rem;cursor:pointer;font-size:.8rem">👁</button>
+    </div>
+    <p id="api-key-status" style="font-size:.7rem;margin-top:.4rem;color:#6b7280">Enter your key — it is saved locally in the browser and never sent anywhere except Anthropic.</p>
+  </div>
+
+  <p class="login-footer" style="margin-top:1.25rem">Prototype &bull; Select a role to enter &bull; Corporate SSO replaces this in production</p>
+</div>
+
+<!-- ═══════════════════════════════ APP SHELL ═══════════════════════════════ -->
+<div id="app-shell">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-logo">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+        <polygon points="24,5 43,24 24,43 5,24" fill="#1d4ed8" opacity=".2"/>
+        <polygon points="24,10 38,24 24,38 10,24" fill="#2563eb" opacity=".4"/>
+        <polygon points="24,16 32,24 24,32 16,24" fill="#60a5fa"/>
+        <path d="M5,24 L0,19 L10,24 L0,29Z" fill="#93c5fd"/>
+        <path d="M43,24 L48,19 L38,24 L48,29Z" fill="#93c5fd"/>
+      </svg>
+      MERIDIAN
+      <span class="header-logo-sub">Refinery Assist 360</span>
+    </div>
+    <div class="header-right">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        LIVE
+      </div>
+      <div class="user-pill">
+        <span id="header-user-name"></span>
+        <span class="role-badge" id="header-role-badge"></span>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Tab Bar -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="showTab(0)" id="tab-0">🔧 Work Card</button>
+    <button class="tab-btn" onclick="showTab(1)" id="tab-1">📊 Shift Dashboard</button>
+    <button class="tab-btn" onclick="showTab(2)" id="tab-2">⚠ Safety Bulletin Radar</button>
+    <button class="tab-btn" onclick="showTab(3)" id="tab-3">📁 Audit Trail</button>
+    <button class="tab-btn" onclick="showTab(4)" id="tab-4">⚙ Configuration</button>
+  </nav>
+
+  <!-- ─── Main Content ─── -->
+  <main class="app-content">
+
+    <!-- ════════════════ TAB 0 — WORK CARD ════════════════ -->
+    <div class="tab-panel active" id="panel-0">
+      <div style="display:grid;grid-template-columns:360px 1fr;gap:1.5rem;align-items:start">
+
+        <!-- Left: input -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">New Work Card</span>
+              <span class="badge badge-in-progress" id="wc-role-label">Technician</span>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>Asset ID</label>
+                <select id="asset-select">
+                  <option value="">— Select Asset —</option>
+                  <option value="P-204B">P-204B — Centrifugal Pump (CDU-2)</option>
+                  <option value="K-101A">K-101A — Reciprocating Compressor (HDS-1)</option>
+                  <option value="E-301">E-301 — Shell &amp; Tube Heat Exchanger (CDU-2)</option>
+                  <option value="R-102">R-102 — Fixed-Bed Reactor (HDS-1)</option>
+                  <option value="CT-05">CT-05 — Induced Draft Cooling Tower (Utilities)</option>
+                  <option value="FV-218">FV-218 — Pneumatic Control Valve (CDU-1)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Symptom Description</label>
+                <textarea id="symptom-input" rows="5" placeholder="Describe what you observe in plain language. Include readings, noises, or visual changes. Example: Pump P-204B vibration above threshold, bearing temperature rising to 88°C, unusual noise on drive-end."></textarea>
+              </div>
+              <button class="btn btn-primary" style="width:100%" id="generate-btn" onclick="generateWorkCard()">
+                Generate Work Card
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick examples -->
+          <div class="card mt-4">
+            <div class="card-header"><span class="card-title">Quick Examples</span></div>
+            <div style="padding:.5rem 0">
+              <div class="example-row" onclick="loadExample(0)">P-204B — vibration above threshold, bearing temp rising to 88°C</div>
+              <div class="example-row" onclick="loadExample(1)">K-101A — unusual knocking noise, suction pressure drop 15 psi</div>
+              <div class="example-row" onclick="loadExample(2)">FV-218 — not responding to 4-20mA signal, stuck in position</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: result -->
+        <div>
+          <!-- Empty state -->
+          <div id="work-card-empty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 2rem;color:#94a3b8;text-align:center;background:#fff;border-radius:12px;border:2px dashed #e2e8f0">
+            <div style="font-size:3rem;margin-bottom:1rem">📋</div>
+            <div style="font-size:.95rem;font-weight:600;margin-bottom:.5rem;color:#64748b">No work card generated yet</div>
+            <div style="font-size:.8rem">Select an asset, describe the symptom, and click Generate Work Card</div>
+          </div>
+
+          <!-- Generated card -->
+          <div id="work-card-result">
+            <div class="card">
+              <div class="card-header">
+                <div class="flex items-center gap-2">
+                  <span class="card-title" id="wc-asset-title">Work Card</span>
+                  <span class="badge badge-in-progress" id="wc-id-badge"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span style="font-size:.72rem;color:#64748b" id="wc-timestamp"></span>
+                  <button class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <!-- Diagnosis -->
+                <div class="wc-section">
+                  <div class="wc-section-title">Likely Diagnosis</div>
+                  <div class="wc-diagnosis" id="wc-diagnosis"></div>
+                </div>
+
+                <!-- Procedure -->
+                <div class="wc-section">
+                  <div class="wc-section-title">Cited Procedure Reference</div>
+                  <div class="wc-procedure" id="wc-procedure"></div>
+                </div>
+
+                <!-- Safety advisory (blocks proceed) -->
+                <div class="safety-advisory-box" id="safety-advisory-box">
+                  <div class="safety-advisory-header">⚠ Active Safety Advisories — Acknowledgment Required Before Proceeding</div>
+                  <div id="safety-advisory-list"></div>
+                  <div class="ack-row">
+                    <input type="checkbox" id="safety-ack-check" onchange="onAckChange()">
+                    <label class="ack-label" for="safety-ack-check" style="margin:0;font-weight:normal">
+                      I confirm I have read all active safety advisories for this asset, I have the appropriate PPE, and all required permits are in place before I proceed.
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Steps (shown after ack) -->
+                <div class="wc-section hidden" id="steps-section">
+                  <div class="wc-section-title">Action Sequence</div>
+                  <ol class="steps-list" id="wc-steps"></ol>
+                </div>
+
+                <!-- Parts & Tools (shown after ack) -->
+                <div class="two-col hidden" id="parts-tools-section">
+                  <div class="wc-section">
+                    <div class="wc-section-title">Required Parts</div>
+                    <div id="wc-parts"></div>
+                  </div>
+                  <div class="wc-section">
+                    <div class="wc-section-title">Required Tools</div>
+                    <div id="wc-tools"></div>
+                  </div>
+                </div>
+
+                <!-- Escalation (shown after ack) -->
+                <div class="wc-section hidden" id="escalation-section">
+                  <div class="wc-section-title">Escalation Path</div>
+                  <div class="alert alert-warning flex gap-2" id="wc-escalation"></div>
+                </div>
+
+                <!-- Outcome logging (shown after ack) -->
+                <div class="hidden" id="outcome-section">
+                  <hr>
+                  <div class="wc-section-title" style="margin-bottom:.75rem">Log Outcome</div>
+                  <div class="form-group">
+                    <label>Notes (optional)</label>
+                    <textarea id="outcome-notes" rows="2" placeholder="Describe actions taken, parts replaced, final condition of asset…"></textarea>
+                  </div>
+                  <div class="flex gap-2" style="flex-wrap:wrap">
+                    <button class="btn btn-success" onclick="logOutcome('Completed')">✓ Mark Completed</button>
+                    <button class="btn btn-danger" onclick="logOutcome('Escalated')">↑ Escalate to Supervisor</button>
+                    <button class="btn btn-warning" onclick="logOutcome('Deferred')">⏳ Defer — Parts Required</button>
+                  </div>
+                </div>
+
+              </div><!-- card-body -->
+            </div><!-- card -->
+          </div><!-- work-card-result -->
+        </div><!-- right col -->
+      </div><!-- grid -->
+    </div><!-- panel-0 -->
+
+
+    <!-- ════════════════ TAB 1 — SUPERVISOR DASHBOARD ════════════════ -->
+    <div class="tab-panel" id="panel-1">
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card" style="border-top:3px solid #2563eb">
+          <div class="stat-label">Active Work Cards</div>
+          <div class="stat-value" id="stat-active" style="color:#2563eb">—</div>
+          <div class="stat-sub">Across all units</div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid #dc2626">
+          <div class="stat-label">Escalated</div>
+          <div class="stat-value" id="stat-escalated" style="color:#dc2626">—</div>
+          <div class="stat-sub">Require supervisor action</div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid #059669">
+          <div class="stat-label">Completed This Shift</div>
+          <div class="stat-value" id="stat-completed" style="color:#059669">—</div>
+          <div class="stat-sub">Since 06:00</div>
+        </div>
+        <div class="stat-card" style="border-top:3px solid #0f2744">
+          <div class="stat-label">Avg. Time to Work Card</div>
+          <div class="stat-value" style="color:#0f2744">1.2<span style="font-size:1rem;font-weight:400">m</span></div>
+          <div class="stat-sub" style="color:#059669">↓ 68% vs. manual baseline</div>
+        </div>
+      </div>
+
+      <!-- Filters + actions -->
+      <div class="filter-bar">
+        <select id="f-unit" onchange="renderDashboard()">
+          <option value="">All Units</option>
+          <option value="CDU-1">CDU-1</option>
+          <option value="CDU-2">CDU-2</option>
+          <option value="HDS-1">HDS-1</option>
+          <option value="Utilities">Utilities</option>
+        </select>
+        <select id="f-status" onchange="renderDashboard()">
+          <option value="">All Statuses</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Escalated">Escalated</option>
+          <option value="Completed">Completed</option>
+          <option value="Deferred">Deferred</option>
+        </select>
+        <select id="f-tech" onchange="renderDashboard()">
+          <option value="">All Technicians</option>
+          <option value="Jane Doe">Jane Doe</option>
+          <option value="John Deer">John Deer</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="generateHandover()">📋 Shift Handover</button>
+        <button class="btn btn-outline btn-sm" onclick="renderDashboard()">↻ Refresh</button>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center gap-2">
+            <span class="card-title">Active Work Orders</span>
+            <span class="live-dot"></span>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Work Card</th>
+                <th>Asset</th>
+                <th>Symptom</th>
+                <th>Technician</th>
+                <th>Unit</th>
+                <th>Status</th>
+                <th>Elapsed / Expected (min)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- panel-1 -->
+
+
+    <!-- ════════════════ TAB 2 — SAFETY BULLETIN RADAR ════════════════ -->
+    <div class="tab-panel" id="panel-2">
+
+      <div class="alert alert-danger mb-4">
+        <span class="alert-icon">🚨</span>
+        <div>
+          <div class="alert-title">1 Critical Advisory Active — K-101A Compressor</div>
+          <div class="alert-text">Mandatory NDT inspection required before any restart. Do not close work card without written engineering sign-off. See bulletin SB-2024-038.</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <select id="bf-asset" onchange="renderBulletins()">
+          <option value="">All Assets</option>
+          <option value="P-204B">P-204B — Pump</option>
+          <option value="K-101A">K-101A — Compressor</option>
+          <option value="E-301">E-301 — Heat Exchanger</option>
+          <option value="R-102">R-102 — Reactor</option>
+          <option value="CT-05">CT-05 — Cooling Tower</option>
+          <option value="FV-218">FV-218 — Control Valve</option>
+        </select>
+        <select id="bf-sev" onchange="renderBulletins()">
+          <option value="">All Severities</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+        <select id="bf-ack" onchange="renderBulletins()">
+          <option value="">All</option>
+          <option value="no">Unacknowledged</option>
+          <option value="yes">Acknowledged</option>
+        </select>
+      </div>
+
+      <div id="bulletin-list"></div>
+    </div><!-- panel-2 -->
+
+
+    <!-- ════════════════ TAB 3 — AUDIT TRAIL ════════════════ -->
+    <div class="tab-panel" id="panel-3">
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start">
+
+        <!-- Log table -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Procedure Audit Log</span>
+              <div class="flex gap-2">
+                <select style="padding:.3rem .65rem;font-size:.78rem;width:auto" id="af-action" onchange="renderAuditLog()">
+                  <option value="">All Actions</option>
+                  <option value="Issued">Issued</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Escalated">Escalated</option>
+                  <option value="Deferred">Deferred</option>
+                  <option value="Acknowledged">Acknowledged</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Asset</th>
+                    <th>Procedure / Ref</th>
+                    <th>Action</th>
+                    <th>Outcome</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Open issues + handover -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Open Issues</span>
+              <span class="badge badge-escalated" id="open-issues-count">—</span>
+            </div>
+            <div class="card-body" id="open-issues-list"></div>
+          </div>
+
+          <div class="card mt-4">
+            <div class="card-header"><span class="card-title">Shift Handover</span></div>
+            <div class="card-body">
+              <p style="font-size:.8rem;color:#64748b;margin-bottom:1rem;line-height:1.55">Generate a structured handover report with all open items, escalations, unacknowledged bulletins, and compliance notes for the incoming shift supervisor.</p>
+              <button class="btn btn-primary" style="width:100%" onclick="generateHandover()">Generate Handover Report</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- panel-3 -->
+
+
+    <!-- ════════════════ TAB 4 — CONFIGURATION ════════════════ -->
+    <div class="tab-panel" id="panel-4">
+
+      <div class="alert alert-info mb-4">
+        <span class="alert-icon">ℹ</span>
+        <div>
+          <div class="alert-title">Administrator — Document &amp; Asset Management</div>
+          <div class="alert-text">In production this panel connects to SharePoint and online document repositories. Changes here affect the indexed corpus for all users and require change management approval.</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+
+        <!-- Upload -->
+        <div class="card">
+          <div class="card-header"><span class="card-title">Document Upload</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:1rem">
+            <div class="upload-zone" onclick="fakeUpload('manual')">
+              <div style="font-size:1.8rem;margin-bottom:.4rem">📄</div>
+              <div style="font-weight:700;font-size:.88rem;margin-bottom:.2rem">Manuals &amp; Procedures</div>
+              <div style="font-size:.76rem">Click or drag PDF / DOCX — all text-based</div>
+            </div>
+            <div class="upload-zone" onclick="fakeUpload('bulletin')">
+              <div style="font-size:1.8rem;margin-bottom:.4rem">⚠</div>
+              <div style="font-weight:700;font-size:.88rem;margin-bottom:.2rem">Safety Bulletins</div>
+              <div style="font-size:.76rem">Manufacturer or internal advisories</div>
+            </div>
+            <div class="upload-zone" onclick="fakeUpload('csv')">
+              <div style="font-size:1.8rem;margin-bottom:.4rem">📊</div>
+              <div style="font-weight:700;font-size:.88rem;margin-bottom:.2rem">Issue Log — CSV Import</div>
+              <div style="font-size:.76rem">Historical issue data from maintenance system</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Asset Hierarchy -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Asset Hierarchy</span>
+            <button class="btn btn-primary btn-sm" onclick="alert('[Demo] Add Asset dialog')">+ Add Asset</button>
+          </div>
+          <div class="card-body" id="asset-hierarchy-list"></div>
+        </div>
+
+        <!-- Document Index -->
+        <div class="card full-span">
+          <div class="card-header">
+            <span class="card-title">Indexed Document Corpus</span>
+            <span style="font-size:.72rem;color:#64748b">6 documents active &bull; Last sync: 2024-12-09 05:00</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Doc ID</th><th>Title</th><th>Type</th><th>Revision</th><th>Updated</th><th>Asset</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-mono text-xs">MP-ROT-0042</td><td>Centrifugal Pump Maintenance Procedure</td><td>Internal</td><td>Rev.7</td><td>2024-10-01</td><td>P-204B</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+                <tr><td class="font-mono text-xs">MP-ROT-0019</td><td>Reciprocating Compressor Maintenance</td><td>Internal</td><td>Rev.4</td><td>2024-08-15</td><td>K-101A</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+                <tr><td class="font-mono text-xs">MP-STA-0031</td><td>Shell &amp; Tube Heat Exchanger Inspection</td><td>Internal</td><td>Rev.3</td><td>2024-06-20</td><td>E-301</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+                <tr><td class="font-mono text-xs">MP-INS-0087</td><td>Control Valve Troubleshooting Guide</td><td>Internal</td><td>Rev.2</td><td>2024-11-05</td><td>FV-218</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+                <tr><td class="font-mono text-xs">OEM-KSB-2241</td><td>KSB Pump Series 2000 — Manufacturer Manual</td><td>OEM</td><td>Ed.3</td><td>2023-03-10</td><td>P-204B</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+                <tr><td class="font-mono text-xs">OEM-GE-C400</td><td>GE Compressor C400 Series — Service Manual</td><td>OEM</td><td>Ed.5</td><td>2022-11-22</td><td>K-101A</td><td><span class="badge badge-active">Active</span></td><td><button class="btn btn-outline btn-xs" onclick="alert('[Demo] View doc')">View</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- config grid -->
+    </div><!-- panel-4 -->
+
+  </main>
+</div><!-- app-shell -->
+
+
+<!-- ════════════════ SHIFT HANDOVER MODAL ════════════════ -->
+<div id="handover-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 style="font-size:1.05rem;font-weight:800">Shift Handover Report</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="handover-content"></div>
+    <div style="margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="closeModal();alert('Handover confirmed. Incoming supervisor notified.')">Confirm &amp; Hand Over</button>
+    </div>
+  </div>
+</div>
+
+
+<style>
+/* Extra inline helpers */
+.example-row{padding:.6rem .85rem;cursor:pointer;font-size:.8rem;color:#374151;border-bottom:1px solid #f8fafc;transition:background .15s}
+.example-row:last-child{border-bottom:none}
+.example-row:hover{background:#f1f5f9;color:#0f2744}
+</style>
+
+<script>
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let currentUser = null;
+let currentWorkCard = null;
+
+const USERS = {
+  technician: { name:'Jane Doe', role:'Technician', badge:'TEC-0847', unit:'CDU-2' },
+  supervisor:  { name:'K. Thompson', role:'Supervisor',  badge:'SUP-0023', unit:'All Units' }
+};
+
+const EXAMPLES = [
+  { asset:'P-204B', symptom:'Pump P-204B vibration amplitude exceeding 7.1 mm/s on drive-end bearing. Bearing casing temperature reading 88°C (alarm threshold 85°C). Audible low-frequency rumble at coupling end. Seal leak not observed.' },
+  { asset:'K-101A', symptom:'Compressor K-101A producing intermittent knocking from suction manifold. Suction pressure dropped 15 psi below normal 42 psi set-point. Discharge temperature elevated by 8°C. Last PM completed 6 months ago.' },
+  { asset:'FV-218', symptom:'Control valve FV-218 on CDU-1 crude overhead loop not responding to 4-20mA signal from DCS. Valve appears stuck at 45% open. No fault LED on field junction box. DCS showing correct output.' }
+];
+
+let workCards = [
+  { id:'WC-2024-1847', asset:'P-204B', technician:'Jane Doe',  status:'In Progress', unit:'CDU-2', elapsed:47, expected:60, procedure:'MP-ROT-0042 Rev.7', symptom:'Vibration above threshold, bearing temp rising' },
+  { id:'WC-2024-1846', asset:'K-101A', technician:'John Deer', status:'Escalated',   unit:'HDS-1', elapsed:120, expected:90, procedure:'MP-ROT-0019 Rev.4', symptom:'Unusual knocking noise, suction pressure drop' },
+  { id:'WC-2024-1845', asset:'FV-218', technician:'Jane Doe',  status:'Completed',   unit:'CDU-1', elapsed:35,  expected:45, procedure:'MP-INS-0087 Rev.2', symptom:'Valve not responding to control signal' },
+  { id:'WC-2024-1844', asset:'E-301',  technician:'Jane Doe',  status:'In Progress', unit:'CDU-2', elapsed:85,  expected:120,procedure:'MP-STA-0031 Rev.3', symptom:'Outlet temp differential exceeding spec' },
+  { id:'WC-2024-1843', asset:'CT-05',  technician:'John Deer', status:'Completed',   unit:'Utilities', elapsed:55, expected:60, procedure:'MP-ROT-0055 Rev.1', symptom:'Fan blade vibration, basin level high' }
+];
+
+let bulletins = [
+  { id:'SB-2024-041', asset:'P-204B', severity:'HIGH',     title:'Bearing seal failure risk at elevated temperatures', date:'2024-11-15', acknowledged:false,
+    text:'Inspect bearing housing seal integrity when operating above 85°C. Replace mechanical seal if wear gap exceeds 0.3 mm. Torque retaining bolts to 42 Nm per OEM-KSB-2241 Ed.3, p.118.' },
+  { id:'SB-2024-038', asset:'K-101A', severity:'CRITICAL', title:'Impeller blade fatigue — mandatory NDT inspection advisory', date:'2024-10-28', acknowledged:false,
+    text:'Mandatory non-destructive testing (UT/MT) of impeller blades during any maintenance window. Do not restart compressor without written engineering sign-off. Affects all C400-series units.' },
+  { id:'SB-2024-029', asset:'E-301',  severity:'MEDIUM',   title:'Tube bundle fouling above baseline — performance degradation', date:'2024-09-12', acknowledged:true,
+    text:'Thermal efficiency reduction of 12% measured against baseline. Schedule hydrojet cleaning within next 500 operating hours. Increase differential temperature monitoring to 4-hour intervals.' },
+  { id:'SB-2024-022', asset:'R-102',  severity:'HIGH',     title:'Catalyst bed pressure drop monitoring advisory', date:'2024-08-30', acknowledged:true,
+    text:'Elevated ΔP of 38 psi observed (normal 22 psi). Monitor continuously. Initiate controlled shutdown per SOP-HDS-009 if ΔP exceeds 45 psi. Catalyst replacement to be scheduled within 90 days.' },
+  { id:'SB-2024-017', asset:'CT-05',  severity:'LOW',      title:'Fill media inspection — seasonal advisory', date:'2024-07-14', acknowledged:true,
+    text:'Annual inspection of cooling tower PVC fill media recommended before peak summer load. Replace any section with fouling coverage exceeding 30%. Clean basin strainers.' },
+  { id:'SB-2024-011', asset:'FV-218', severity:'MEDIUM',   title:'Smart positioner calibration drift advisory', date:'2024-06-01', acknowledged:true,
+    text:'Calibration drift detected on HART smart positioners across CDU-1 loop. Verify 4-20mA signal at positioner terminals. Recalibrate per MP-INS-0087 Rev.2, section 4.3 if deviation exceeds ±2%.' }
+];
+
+let auditLog = [
+  { timestamp:'2024-12-09 06:12', user:'Jane Doe',  asset:'P-204B', procedure:'MP-ROT-0042 Rev.7', action:'Work Card Issued',        outcome:'In Progress' },
+  { timestamp:'2024-12-09 04:45', user:'John Deer', asset:'K-101A', procedure:'MP-ROT-0019 Rev.4', action:'Escalated to Supervisor',  outcome:'Escalated' },
+  { timestamp:'2024-12-09 03:30', user:'Jane Doe',  asset:'FV-218', procedure:'MP-INS-0087 Rev.2', action:'Work Card Completed',      outcome:'Completed' },
+  { timestamp:'2024-12-09 02:15', user:'K. Thompson', asset:'K-101A', procedure:'MP-ROT-0019 Rev.4', action:'Supervisor Review',        outcome:'Parts Ordered' },
+  { timestamp:'2024-12-09 01:50', user:'Jane Doe',  asset:'E-301',  procedure:'MP-STA-0031 Rev.3', action:'Work Card Issued',         outcome:'In Progress' },
+  { timestamp:'2024-12-08 22:10', user:'John Deer', asset:'CT-05',  procedure:'MP-ROT-0055 Rev.1', action:'Work Card Completed',      outcome:'Completed' },
+  { timestamp:'2024-12-08 18:40', user:'K. Thompson', asset:'P-204B', procedure:'SB-2024-041',        action:'Safety Bulletin Acknowledged', outcome:'Acknowledged' }
+];
+
+
+// ════════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════════
+function login(role) {
+  currentUser = USERS[role];
+  document.getElementById('login-screen').style.display = 'none';
+  const shell = document.getElementById('app-shell');
+  shell.style.display = 'flex';
+  shell.style.flexDirection = 'column';
+  document.getElementById('header-user-name').textContent = currentUser.name;
+  const rb = document.getElementById('header-role-badge');
+  rb.textContent = currentUser.role;
+  rb.className = 'role-badge ' + (role === 'technician' ? 'tech' : 'super');
+  document.getElementById('wc-role-label').textContent = currentUser.role;
+  showTab(0);
+  renderDashboard();
+  renderBulletins();
+  renderAuditLog();
+  renderOpenIssues();
+  renderAssetHierarchy();
+}
+
+function logout() {
+  currentUser = null;
+  currentWorkCard = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+  // reset work card UI
+  document.getElementById('work-card-result').style.display = 'none';
+  document.getElementById('work-card-empty').style.display = 'flex';
+  document.getElementById('safety-ack-check').checked = false;
+  ['steps-section','parts-tools-section','escalation-section','outcome-section'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+}
+
+
+// ════════════════════════════════════════════
+//  TAB NAVIGATION
+// ════════════════════════════════════════════
+function showTab(n) {
+  document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+}
+
+
+// ════════════════════════════════════════════
+//  WORK CARD GENERATION
+// ════════════════════════════════════════════
+async function generateWorkCard() {
+  const asset   = document.getElementById('asset-select').value;
+  const symptom = document.getElementById('symptom-input').value.trim();
+  if (!asset)   { alert('Please select an asset.');        return; }
+  if (!symptom) { alert('Please describe the symptom.');   return; }
+
+  const btn = document.getElementById('generate-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating…';
+
+  document.getElementById('work-card-result').style.display = 'none';
+  document.getElementById('work-card-empty').style.display = 'none';
+
+  try {
+    const wc = await callClaude(asset, symptom);
+    displayWorkCard(asset, symptom, wc);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('work-card-empty').style.display = 'flex';
+    alert('API Error: ' + e.message + '\n\nEnsure your API key is set in config.js');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Generate Work Card';
+  }
+}
+
+async function callClaude(asset, symptom) {
+  const key = getApiKey();
+  if (!key) {
+    throw new Error('No API key found. Paste your Anthropic API key in the field on the login screen.');
+  }
+
+  const activeBulletins = bulletins
+    .filter(b => b.asset === asset)
+    .map(b => `- [${b.id} | ${b.severity}] ${b.title}: ${b.text}`)
+    .join('\n') || 'None active for this asset.';
+
+  const prompt = `You are Refinery Assist 360, an industrial maintenance decision support system for a petroleum refinery.
+
+ASSET: ${asset}
+SYMPTOM REPORTED: ${symptom}
+
+ACTIVE SAFETY BULLETINS FOR THIS ASSET:
+${activeBulletins}
+
+Return a structured JSON work card. Output ONLY valid JSON — no markdown, no extra text.
+
+Schema:
+{
+  "diagnosis": "string — 1-2 sentences stating likely root cause",
+  "procedure": "string — cited document ID, title, revision, page range. Format: 'MP-XXX-NNNN Rev.N — Title, pp. NN-NN'",
+  "steps": ["string", ...],   // 5-8 numbered action steps, each a complete sentence
+  "parts": ["string", ...],   // replacement parts likely needed
+  "tools": ["string", ...],   // tools and instruments required
+  "safetyAdvisories": ["string", ...],   // 2-4 specific safety warnings for this job
+  "escalation": "string — trigger conditions and escalation contact (e.g. Lead Technician, Shift Supervisor, Plant Engineer)"
+}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-5',
+      max_tokens: 1800,
+      messages: [{ role:'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || 'HTTP ' + resp.status);
+  }
+
+  const data = await resp.json();
+  const text = data.content[0].text.trim();
+  // Strip markdown fences if present
+  const clean = text.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```$/,'').trim();
+  return JSON.parse(clean);
+}
+
+function displayWorkCard(asset, symptom, wc) {
+  const wcId = 'WC-' + new Date().getFullYear() + '-' + (1848 + Math.floor(Math.random() * 100));
+  const ts   = new Date().toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  currentWorkCard = { id:wcId, asset, symptom, wc, timestamp:ts };
+
+  document.getElementById('wc-asset-title').textContent = 'Work Card — ' + asset;
+  document.getElementById('wc-id-badge').textContent    = wcId;
+  document.getElementById('wc-timestamp').textContent   = ts;
+  document.getElementById('wc-diagnosis').textContent   = wc.diagnosis || '—';
+  document.getElementById('wc-procedure').textContent   = wc.procedure || '—';
+
+  // Safety advisories: merge db bulletins + AI-generated
+  const dbBulletins = bulletins.filter(b => b.asset === asset);
+  const aiAdvisories = (wc.safetyAdvisories || []).map((text, i) => ({
+    id: 'PROC-ADV-' + (i + 1), severity: 'HIGH', title: '', text, acknowledged: false
+  }));
+  const all = [...dbBulletins, ...aiAdvisories];
+
+  document.getElementById('safety-advisory-list').innerHTML = all.map(b => `
+    <div style="background:#fff;border:1px solid #fecaca;border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+      <div class="flex items-center gap-2" style="margin-bottom:.3rem">
+        <span class="badge badge-${b.severity.toLowerCase()}">${b.severity}</span>
+        <span style="font-size:.75rem;font-family:monospace;color:#991b1b">${b.id}</span>
+        ${b.title ? `<span style="font-size:.78rem;font-weight:600;color:#374151">${b.title}</span>` : ''}
+      </div>
+      <p style="font-size:.78rem;color:#6b7280;margin:0;line-height:1.5">${b.text}</p>
+    </div>
+  `).join('');
+
+  // Reset gated sections
+  document.getElementById('safety-ack-check').checked = false;
+  ['steps-section','parts-tools-section','escalation-section','outcome-section'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+
+  document.getElementById('work-card-result').style.display = 'block';
+  document.getElementById('work-card-empty').style.display  = 'none';
+
+  addAuditEntry({
+    user: currentUser.name, asset,
+    procedure: (wc.procedure || '—').split('—')[0].trim(),
+    action: 'Work Card Issued', outcome: 'In Progress'
+  });
+}
+
+function onAckChange() {
+  if (!document.getElementById('safety-ack-check').checked || !currentWorkCard) return;
+  const wc = currentWorkCard.wc;
+
+  // Steps
+  document.getElementById('wc-steps').innerHTML = (wc.steps || []).map((step, i) => `
+    <li class="step-item" id="step-${i}">
+      <div class="step-num" id="stepnum-${i}">${i + 1}</div>
+      <div style="flex:1">
+        <div class="step-text">${step}</div>
+        <button class="btn btn-outline btn-sm mt-4" style="margin-top:.4rem" onclick="completeStep(${i})" id="step-btn-${i}">Mark Done</button>
+      </div>
+    </li>
+  `).join('');
+  document.getElementById('steps-section').classList.remove('hidden');
+
+  // Parts & Tools
+  document.getElementById('wc-parts').innerHTML = (wc.parts || []).map(p => `<span class="tag">${p}</span>`).join('');
+  document.getElementById('wc-tools').innerHTML = (wc.tools || []).map(t => `<span class="tag">${t}</span>`).join('');
+  document.getElementById('parts-tools-section').classList.remove('hidden');
+
+  // Escalation
+  document.getElementById('wc-escalation').innerHTML = `<span style="font-size:1rem">⚡</span><span>${wc.escalation || '—'}</span>`;
+  document.getElementById('escalation-section').classList.remove('hidden');
+
+  // Outcome logging
+  document.getElementById('outcome-section').classList.remove('hidden');
+}
+
+function completeStep(i) {
+  document.getElementById('step-' + i).classList.add('done');
+  const num = document.getElementById('stepnum-' + i);
+  num.textContent = '✓';
+  num.style.background = '#d1fae5';
+  num.style.borderColor = '#6ee7b7';
+  num.style.color = '#059669';
+  document.getElementById('step-btn-' + i).style.display = 'none';
+}
+
+function logOutcome(status) {
+  if (!currentWorkCard) return;
+  const notes = document.getElementById('outcome-notes').value;
+
+  const actionLabel = { Completed:'Work Card Completed', Escalated:'Escalated to Supervisor', Deferred:'Deferred — Parts Required' };
+  addAuditEntry({
+    user: currentUser.name, asset: currentWorkCard.asset,
+    procedure: (currentWorkCard.wc.procedure || '—').split('—')[0].trim(),
+    action: actionLabel[status], outcome: status
+  });
+
+  // Update or add work card row
+  const existing = workCards.find(w => w.asset === currentWorkCard.asset && w.status === 'In Progress');
+  if (existing) {
+    existing.status = status;
+  } else {
+    workCards.unshift({
+      id: currentWorkCard.id, asset: currentWorkCard.asset, technician: currentUser.name,
+      status, unit: 'CDU-2', elapsed: Math.floor(Math.random() * 60) + 10, expected: 60,
+      procedure: (currentWorkCard.wc.procedure || '—').split('—')[0].trim(),
+      symptom: currentWorkCard.symptom.substring(0, 70)
+    });
+  }
+
+  renderDashboard(); renderAuditLog(); renderOpenIssues();
+  const msgs = { Completed:'Work completed and logged.', Escalated:'Escalated. Supervisor has been notified.', Deferred:'Deferred. Parts request logged.' };
+  alert(msgs[status] + ' Audit trail updated.');
+}
+
+function loadExample(i) {
+  const ex = EXAMPLES[i];
+  document.getElementById('asset-select').value    = ex.asset;
+  document.getElementById('symptom-input').value   = ex.symptom;
+}
+
+function addAuditEntry(entry) {
+  const now = new Date();
+  const ts  = now.getFullYear() + '-'
+    + String(now.getMonth()+1).padStart(2,'0') + '-'
+    + String(now.getDate()).padStart(2,'0') + ' '
+    + String(now.getHours()).padStart(2,'0') + ':'
+    + String(now.getMinutes()).padStart(2,'0');
+  auditLog.unshift({ timestamp:ts, ...entry });
+  renderAuditLog();
+  renderOpenIssues();
+}
+
+
+// ════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════
+function renderDashboard() {
+  const unit   = document.getElementById('f-unit')?.value   || '';
+  const status = document.getElementById('f-status')?.value || '';
+  const tech   = document.getElementById('f-tech')?.value   || '';
+
+  const filtered = workCards.filter(w =>
+    (!unit   || w.unit       === unit)   &&
+    (!status || w.status     === status) &&
+    (!tech   || w.technician === tech)
+  );
+
+  document.getElementById('stat-active').textContent    = workCards.filter(w => w.status === 'In Progress').length;
+  document.getElementById('stat-escalated').textContent = workCards.filter(w => w.status === 'Escalated').length;
+  document.getElementById('stat-completed').textContent = workCards.filter(w => w.status === 'Completed').length;
+
+  const badgeOf = s => ({
+    'In Progress':'badge-in-progress', Escalated:'badge-escalated',
+    Completed:'badge-completed', Deferred:'badge-deferred'
+  }[s] || 'badge-in-progress');
+
+  document.getElementById('dashboard-tbody').innerHTML = filtered.map(w => {
+    const over = w.elapsed > w.expected;
+    return `
+      <tr>
+        <td class="font-mono text-xs">${w.id}</td>
+        <td><strong>${w.asset}</strong></td>
+        <td style="max-width:200px;font-size:.78rem;color:#475569">${w.symptom}</td>
+        <td>${w.technician}</td>
+        <td><span class="tag">${w.unit}</span></td>
+        <td><span class="badge ${badgeOf(w.status)}">${w.status}</span></td>
+        <td style="${over ? 'color:#dc2626;font-weight:700' : ''}">${w.elapsed}<span style="color:#94a3b8"> / ${w.expected}</span></td>
+        <td>
+          <div class="flex gap-2">
+            ${w.status !== 'Completed' ? `<button class="btn btn-outline btn-xs" onclick="reassign('${w.id}')">Reassign</button>` : ''}
+            ${w.status === 'In Progress' ? `<button class="btn btn-danger btn-xs" onclick="escalateCard('${w.id}')">Escalate</button>` : ''}
+            ${w.status !== 'Completed'  ? `<button class="btn btn-success btn-xs" onclick="closeCard('${w.id}')">Close</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;padding:2rem;color:#94a3b8">No work orders match current filters</td></tr>`;
+}
+
+function reassign(id) {
+  const name = prompt('Reassign to:\n1. Jane Doe\n2. John Deer\n\nEnter technician name:');
+  if (name) {
+    const w = workCards.find(x => x.id === id);
+    if (w) { w.technician = name; renderDashboard(); }
+  }
+}
+
+function escalateCard(id) {
+  const w = workCards.find(x => x.id === id);
+  if (w) {
+    w.status = 'Escalated';
+    addAuditEntry({ user:currentUser.name, asset:w.asset, procedure:w.procedure, action:'Escalated by Supervisor', outcome:'Escalated' });
+    renderDashboard();
+  }
+}
+
+function closeCard(id) {
+  const w = workCards.find(x => x.id === id);
+  if (w) {
+    w.status = 'Completed';
+    addAuditEntry({ user:currentUser.name, asset:w.asset, procedure:w.procedure, action:'Closed by Supervisor', outcome:'Completed' });
+    renderDashboard(); renderOpenIssues();
+  }
+}
+
+
+// ════════════════════════════════════════════
+//  BULLETINS
+// ════════════════════════════════════════════
+function renderBulletins() {
+  const assetF = document.getElementById('bf-asset')?.value || '';
+  const sevF   = document.getElementById('bf-sev')?.value   || '';
+  const ackF   = document.getElementById('bf-ack')?.value   || '';
+
+  const filtered = bulletins.filter(b =>
+    (!assetF || b.asset    === assetF)                       &&
+    (!sevF   || b.severity === sevF)                         &&
+    (!ackF   || (ackF === 'no' ? !b.acknowledged : b.acknowledged))
+  );
+
+  const sevBorder = { CRITICAL:'#991b1b', HIGH:'#dc2626', MEDIUM:'#d97706', LOW:'#16a34a' };
+
+  document.getElementById('bulletin-list').innerHTML = filtered.map(b => `
+    <div class="card mb-4" style="margin-bottom:1rem;border-left:4px solid ${sevBorder[b.severity] || '#64748b'}">
+      <div class="card-body">
+        <div class="flex justify-between" style="gap:1rem;align-items:flex-start">
+          <div style="flex:1">
+            <div class="flex items-center gap-2" style="margin-bottom:.5rem;flex-wrap:wrap">
+              <span class="badge badge-${b.severity.toLowerCase()}">${b.severity}</span>
+              <span class="font-mono text-xs" style="color:#64748b">${b.id}</span>
+              <span style="font-size:.72rem;color:#94a3b8">${b.date}</span>
+              <span class="tag">${b.asset}</span>
+              ${b.acknowledged ? '<span style="color:#059669;font-size:.75rem;font-weight:700">✓ Acknowledged</span>' : ''}
+            </div>
+            <div style="font-weight:700;font-size:.9rem;margin-bottom:.4rem">${b.title}</div>
+            <div style="font-size:.8rem;color:#475569;line-height:1.55">${b.text}</div>
+          </div>
+          <div style="flex-shrink:0">
+            ${b.acknowledged
+              ? '<span style="color:#059669;font-size:.8rem">Acknowledged</span>'
+              : `<button class="btn btn-danger btn-sm" onclick="ackBulletin('${b.id}')">Acknowledge</button>`
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('') || '<div style="text-align:center;padding:2rem;color:#94a3b8;font-size:.85rem">No bulletins match current filters</div>';
+}
+
+function ackBulletin(id) {
+  const b = bulletins.find(x => x.id === id);
+  if (b) {
+    b.acknowledged = true;
+    renderBulletins();
+    addAuditEntry({ user:currentUser.name, asset:b.asset, procedure:b.id, action:'Safety Bulletin Acknowledged', outcome:'Acknowledged' });
+  }
+}
+
+
+// ════════════════════════════════════════════
+//  AUDIT LOG
+// ════════════════════════════════════════════
+function renderAuditLog() {
+  const actionFilter = document.getElementById('af-action')?.value || '';
+  const filtered = actionFilter
+    ? auditLog.filter(e => e.action.includes(actionFilter) || e.outcome.includes(actionFilter))
+    : auditLog;
+
+  const outcomeColor = { Completed:'#059669', Resolved:'#059669', Escalated:'#dc2626', 'In Progress':'#2563eb', Acknowledged:'#7c3aed' };
+
+  document.getElementById('audit-tbody').innerHTML = filtered.map(e => `
+    <tr>
+      <td class="font-mono" style="font-size:.76rem;white-space:nowrap">${e.timestamp}</td>
+      <td>${e.user}</td>
+      <td><strong>${e.asset}</strong></td>
+      <td class="font-mono" style="font-size:.76rem">${e.procedure}</td>
+      <td style="font-size:.82rem">${e.action}</td>
+      <td><span style="color:${outcomeColor[e.outcome] || '#64748b'};font-weight:700;font-size:.8rem">${e.outcome}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8">No entries match filter</td></tr>';
+}
+
+function renderOpenIssues() {
+  const open = workCards.filter(w => w.status !== 'Completed');
+  document.getElementById('open-issues-count').textContent = open.length + ' Open';
+  document.getElementById('open-issues-list').innerHTML = open.length === 0
+    ? '<div style="text-align:center;padding:1.5rem;color:#94a3b8;font-size:.83rem">No open issues — shift clear</div>'
+    : open.map(w => `
+      <div style="padding:.75rem 0;border-bottom:1px solid #f1f5f9">
+        <div class="flex justify-between items-center">
+          <div>
+            <div style="font-size:.82rem;font-weight:700">${w.asset} — <span class="font-mono" style="font-size:.74rem">${w.id}</span></div>
+            <div style="font-size:.74rem;color:#64748b;margin-top:.15rem">${w.technician}</div>
+          </div>
+          <span class="badge ${w.status === 'Escalated' ? 'badge-escalated' : w.status === 'Deferred' ? 'badge-deferred' : 'badge-in-progress'}">${w.status}</span>
+        </div>
+        <div style="font-size:.74rem;color:#64748b;margin-top:.3rem">${w.symptom}</div>
+      </div>
+    `).join('');
+}
+
+function exportCSV() {
+  const rows = [['Timestamp','User','Asset','Procedure','Action','Outcome'],
+    ...auditLog.map(e => [e.timestamp, e.user, e.asset, e.procedure, e.action, e.outcome])
+  ];
+  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type:'text/csv' });
+  const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(blob), download:'meridian_audit_log.csv' });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+
+// ════════════════════════════════════════════
+//  HANDOVER
+// ════════════════════════════════════════════
+function generateHandover() {
+  const open     = workCards.filter(w => w.status !== 'Completed');
+  const esc      = workCards.filter(w => w.status === 'Escalated');
+  const done     = workCards.filter(w => w.status === 'Completed');
+  const unack    = bulletins.filter(b => !b.acknowledged);
+  const shiftTs  = new Date().toLocaleString('en-GB');
+  const badgeOf  = s => ({ 'In Progress':'badge-in-progress', Escalated:'badge-escalated', Deferred:'badge-deferred' }[s] || 'badge-in-progress');
+
+  document.getElementById('handover-content').innerHTML = `
+    <div style="background:#f8fafc;border-radius:8px;padding:.85rem 1rem;margin-bottom:1.25rem;font-size:.78rem;color:#64748b;line-height:1.6">
+      <strong>Generated:</strong> ${shiftTs} &bull;
+      <strong>Outgoing Supervisor:</strong> ${currentUser?.name || 'K. Thompson'} &bull;
+      <strong>Shift:</strong> Day 06:00–18:00
+    </div>
+
+    <div class="section-heading">Open Work Orders (${open.length})</div>
+    ${open.length === 0 ? '<p style="font-size:.82rem;color:#94a3b8;margin-bottom:1rem">None — shift clear</p>' : open.map(w => `
+      <div class="flex justify-between items-center" style="padding:.55rem 0;border-bottom:1px solid #f1f5f9;font-size:.84rem;gap:.75rem">
+        <span><strong>${w.asset}</strong> — ${w.symptom.substring(0, 55)}…</span>
+        <span class="badge ${badgeOf(w.status)}">${w.status}</span>
+      </div>`).join('')}
+
+    <div class="section-heading" style="margin-top:1.25rem">Unacknowledged Safety Bulletins (${unack.length})</div>
+    ${unack.length === 0 ? '<p style="font-size:.82rem;color:#94a3b8;margin-bottom:1rem">All bulletins acknowledged</p>' : unack.map(b => `
+      <div style="padding:.55rem 0;border-bottom:1px solid #f1f5f9;font-size:.84rem">
+        <span class="badge badge-${b.severity.toLowerCase()}">${b.severity}</span>
+        <strong style="margin-left:.5rem">${b.id}</strong> — ${b.title}
+      </div>`).join('')}
+
+    <div class="section-heading" style="margin-top:1.25rem">Completed This Shift (${done.length})</div>
+    ${done.map(w => `
+      <div style="padding:.55rem 0;border-bottom:1px solid #f1f5f9;font-size:.84rem">
+        <strong>${w.asset}</strong> — <span class="font-mono" style="font-size:.76rem">${w.procedure}</span>
+        <span style="color:#059669;font-weight:700;margin-left:.5rem">✓ Completed</span>
+      </div>`).join('')}
+  `;
+
+  const modal = document.getElementById('handover-modal');
+  modal.style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('handover-modal').style.display = 'none';
+}
+
+
+// ════════════════════════════════════════════
+//  CONFIGURATION HELPERS
+// ════════════════════════════════════════════
+function renderAssetHierarchy() {
+  const tree = {
+    'CDU-1 — Crude Distillation Unit 1': ['FV-218 — Pneumatic Control Valve'],
+    'CDU-2 — Crude Distillation Unit 2': ['P-204B — Centrifugal Pump', 'E-301 — Shell & Tube Heat Exchanger'],
+    'HDS-1 — Hydrodesulfurisation Unit 1': ['K-101A — Reciprocating Compressor', 'R-102 — Fixed-Bed Reactor'],
+    'Utilities': ['CT-05 — Induced Draft Cooling Tower']
+  };
+  const el = document.getElementById('asset-hierarchy-list');
+  if (!el) return;
+  el.innerHTML = Object.entries(tree).map(([unit, assets]) => `
+    <div style="margin-bottom:1rem">
+      <div style="font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem">${unit}</div>
+      ${assets.map(a => `
+        <div class="flex justify-between items-center" style="padding:.45rem .75rem;background:#f8fafc;border-radius:6px;font-size:.8rem;margin-bottom:.25rem">
+          <span>${a}</span>
+          <button class="btn btn-outline btn-xs" onclick="alert('[Demo] Edit: ${a}')">Edit</button>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function fakeUpload(type) {
+  const labels = { manual:'Manual / Procedure (PDF or DOCX)', bulletin:'Safety Bulletin', csv:'Issue Log CSV' };
+  alert(`[Demo] ${labels[type]} upload\n\nIn production this ingests the document into the indexed corpus with:\n• Revision tracking\n• Metadata enrichment\n• Asset linkage\n• Deduplication check`);
+}
+
+
+// ════════════════════════════════════════════
+//  API KEY MANAGEMENT
+// ════════════════════════════════════════════
+function getApiKey() {
+  // Prefer localStorage (survives file:// restriction), fall back to config.js
+  return localStorage.getItem('meridian_api_key')
+    || (window.CONFIG && CONFIG.ANTHROPIC_API_KEY !== 'YOUR_ANTHROPIC_API_KEY_HERE' ? CONFIG.ANTHROPIC_API_KEY : null);
+}
+
+function saveApiKey(val) {
+  const trimmed = val.trim();
+  if (trimmed) {
+    localStorage.setItem('meridian_api_key', trimmed);
+    document.getElementById('api-key-status').textContent = '✓ Key saved locally.';
+    document.getElementById('api-key-status').style.color = '#86efac';
+  } else {
+    localStorage.removeItem('meridian_api_key');
+    document.getElementById('api-key-status').textContent = 'Key cleared.';
+    document.getElementById('api-key-status').style.color = '#f87171';
+  }
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('api-key-input');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+document.getElementById('login-screen').style.display = 'flex';
+
+// Pre-fill API key field from localStorage or config.js
+(function() {
+  const saved = getApiKey();
+  if (saved) {
+    document.getElementById('api-key-input').value = saved;
+    document.getElementById('api-key-status').textContent = '✓ Key loaded.';
+    document.getElementById('api-key-status').style.color = '#86efac';
+  }
+})();
+</script>
+</body>
+</html>
